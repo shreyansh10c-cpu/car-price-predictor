@@ -470,115 +470,145 @@ def ask_gemini(api_key, car_context, history, question):
 
 
 # -----------------------------------------------------------------------------
-# 5. STREAMLIT UI  (Gen Z look: neo-brutalist stickers, thick outlines, hard shadows)
-#    Palette: ink #14111F · paper #F4EFFF · lime #C6FF3D · pink #FF5CAA
-#             sky #7CC4FF · sun #FFD93D
-#    Fonts:   Bricolage Grotesque (headlines) + DM Sans (body)
+# 5. STREAMLIT UI  (Comic-book look: panels, speech bubbles, POW! bursts, halftone dots)
+#    Palette: ink #161625 · paper #FFF4C9 · red #FF3B5C · blue #4DB8FF
+#             sun #FFD60A · lime #A6F04D
+#    Fonts:   Bangers (headlines) + Comic Neue (body)
 # -----------------------------------------------------------------------------
-INK, PAPER, LIME, PINK, SKY, SUN = "#14111F", "#F4EFFF", "#C6FF3D", "#FF5CAA", "#7CC4FF", "#FFD93D"
+INK, PAPER, LIME, PINK, SKY, SUN = "#161625", "#FFF4C9", "#A6F04D", "#FF3B5C", "#4DB8FF", "#FFD60A"
 
 GENZ_CSS = """
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap');
 
-    :root { --ink:#14111F; --paper:#F4EFFF; --lime:#C6FF3D; --pink:#FF5CAA;
-            --sky:#7CC4FF; --sun:#FFD93D; }
+    :root { --ink:#161625; --paper:#FFF4C9; --red:#FF3B5C; --blue:#4DB8FF;
+            --sun:#FFD60A; --lime:#A6F04D; }
 
+    /* ---------- page: yellowed comic paper with halftone dots ---------- */
     .stApp {
         background-color: var(--paper);
-        background-image: radial-gradient(rgba(20,17,31,0.14) 1.2px, transparent 1.2px);
-        background-size: 22px 22px;
-        color: var(--ink); font-family: 'DM Sans', sans-serif; }
+        background-image: radial-gradient(rgba(255,59,92,0.30) 2px, transparent 2.6px);
+        background-size: 16px 16px;
+        color: var(--ink); font-family: 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+        font-weight: 700; }
     .block-container { padding-top: 2.2rem; max-width: 1180px; }
+    [data-testid="stMarkdownContainer"] { overflow: visible; }
 
-    .stApp p, .stApp li, .stApp label, .stApp span, .stApp div[data-testid="stMarkdownContainer"] {
-        color: var(--ink); }
-    h1, h2, h3, h4, h5 { font-family: 'Bricolage Grotesque', sans-serif !important;
-        color: var(--ink) !important; letter-spacing: -0.5px; font-weight: 800 !important; }
-    .stCaption, [data-testid="stCaptionContainer"] { color: #4b4560 !important; }
+    .stApp p, .stApp li, .stApp label, .stApp span,
+    .stApp div[data-testid="stMarkdownContainer"] { color: var(--ink); }
+    h1, h2, h3, h4, h5 { font-family: 'Bangers', cursive !important; color: var(--ink) !important;
+        letter-spacing: 1.5px; font-weight: 400 !important; }
+    .stCaption, [data-testid="stCaptionContainer"] { color: #3b3b55 !important; }
 
     /* ---------- hero ---------- */
-    .main-title { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
-        font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 0.95; letter-spacing: -2px;
-        color: var(--ink); margin: 0; }
-    .main-title .hl { background: var(--lime); padding: 0 14px; border: 3px solid var(--ink);
-        border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); display: inline-block;
-        transform: rotate(-2deg); }
-    .hero-sub { font-size: 1.15rem; font-weight: 500; margin: 14px 0 0 0; color: var(--ink); }
-    .creator-pill { display: inline-block; margin-top: 16px; background: var(--sun);
-        border: 3px solid var(--ink); border-radius: 999px; padding: 6px 18px;
-        font-weight: 700; box-shadow: 4px 4px 0 var(--ink); }
+    .main-title { font-family: 'Bangers', cursive; font-size: clamp(3rem, 8vw, 5.8rem);
+        line-height: 0.95; letter-spacing: 2px; color: var(--sun);
+        -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
+        text-shadow: 6px 6px 0 var(--ink); margin: 0; }
+    .main-title .hl { color: var(--red); display: inline-block; transform: rotate(-3deg); }
+    .hero-sub { font-size: 1.2rem; margin: 20px 0 0 0; color: var(--ink); }
+    .creator-pill { display: inline-block; margin-top: 16px; background: #fff;
+        border: 3px solid var(--ink); border-radius: 6px; padding: 5px 16px;
+        font-weight: 700; box-shadow: 4px 4px 0 var(--ink); transform: rotate(-1deg); }
 
-    /* ---------- cards ---------- */
-    .metric-card { background: #fff; border: 3px solid var(--ink); border-radius: 22px;
-        padding: 20px 22px; box-shadow: 7px 7px 0 var(--ink); text-align: left;
-        min-height: 150px; margin-bottom: 10px; }
-    .metric-label { display: inline-block; font-weight: 700; font-size: 0.85rem;
-        background: var(--sky); border: 2px solid var(--ink); border-radius: 999px;
-        padding: 2px 12px; color: var(--ink); }
-    .metric-value { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
-        font-size: 2.1rem; line-height: 1.1; margin: 14px 0 6px 0; color: var(--ink); }
-    .metric-note { font-size: 0.85rem; font-weight: 500; color: #4b4560; }
+    /* ---------- starburst "sound effect" tags ---------- */
+    .burst { position: relative; display: inline-block; padding: 16px 30px;
+        filter: drop-shadow(3px 3px 0 var(--ink)); vertical-align: middle; margin-right: 8px; }
+    .burst::before, .burst::after { content: ""; position: absolute; z-index: 0;
+        clip-path: polygon(50.0% 0.0%, 58.2% 13.9%, 71.7% 5.0%, 73.1% 21.1%, 89.1% 18.8%, 83.3% 33.9%, 98.7% 38.9%, 87.0% 50.0%, 98.7% 61.1%, 83.3% 66.1%, 89.1% 81.2%, 73.1% 78.9%, 71.7% 95.0%, 58.2% 86.1%, 50.0% 100.0%, 41.8% 86.1%, 28.3% 95.0%, 26.9% 78.9%, 10.9% 81.2%, 16.7% 66.1%, 1.3% 61.1%, 13.0% 50.0%, 1.3% 38.9%, 16.7% 33.9%, 10.9% 18.8%, 26.9% 21.1%, 28.3% 5.0%, 41.8% 13.9%); }
+    .burst::before { inset: 0; background: var(--ink); }
+    .burst::after  { inset: 4px; background: var(--sun); }
+    .burst b { position: relative; z-index: 1; font-family: 'Bangers', cursive;
+        font-weight: 400; font-size: 1.35rem; letter-spacing: 1px; color: var(--ink); }
+    .burst.sfx { position: absolute; top: -30px; right: -14px; transform: rotate(9deg); margin: 0; }
+    .burst.red::after  { background: var(--red); }
+    .burst.red b       { color: #fff; }
+    .burst.blue::after { background: var(--blue); }
 
-    /* the one loud element: the price sticker */
-    .metric-card.hero-price { background: var(--lime); transform: rotate(-1.5deg);
-        box-shadow: 9px 9px 0 var(--ink); }
-    .metric-card.hero-price .metric-label { background: #fff; }
-    .metric-card.hero-price .metric-value { font-size: 2.7rem; }
-    .metric-card.loss .metric-label { background: var(--pink); }
-    .metric-card.range .metric-label { background: var(--sun); }
+    /* ---------- comic panels (cards) ---------- */
+    .metric-card { position: relative; background: #fff; border: 4px solid var(--ink);
+        border-radius: 6px; padding: 44px 22px 20px 22px; box-shadow: 8px 8px 0 var(--ink);
+        min-height: 170px; margin-bottom: 14px; }
+    .metric-label { position: absolute; top: -4px; left: -4px; background: var(--sun);
+        border: 3px solid var(--ink); padding: 2px 14px; font-family: 'Bangers', cursive;
+        font-size: 1.05rem; letter-spacing: 1px; color: var(--ink); }
+    .metric-value { font-family: 'Bangers', cursive; font-weight: 400; letter-spacing: 1px;
+        font-size: 2.4rem; line-height: 1.1; margin: 4px 0 8px 0; color: var(--ink); }
+    .metric-note { font-size: 0.9rem; color: #3b3b55; }
 
-    .car-info { background: #fff; border: 3px solid var(--ink); border-radius: 22px;
-        padding: 22px 26px; box-shadow: 7px 7px 0 var(--ink); }
-    .car-info h3 { margin: 0 0 8px 0; font-size: 2rem; }
-    .chip { display: inline-block; background: var(--paper); border: 2px solid var(--ink);
-        border-radius: 999px; padding: 3px 14px; margin: 4px 6px 4px 0;
-        font-weight: 700; font-size: 0.88rem; }
-    .chip.fuel { background: var(--lime); }
+    /* the loud one: the price is a speech bubble */
+    .metric-card.hero-price { border-radius: 34px; margin-bottom: 40px;
+        background: #fff; transform: rotate(-1.5deg); box-shadow: 9px 9px 0 var(--ink); }
+    .metric-card.hero-price .metric-label { top: -16px; left: 26px; background: var(--lime); }
+    .metric-card.hero-price .metric-value { font-size: 3.3rem; color: var(--red);
+        text-shadow: 3px 3px 0 var(--ink); }
+    .metric-card.hero-price::before { content: ""; position: absolute; left: 46px; bottom: -34px;
+        border: 18px solid transparent; border-top: 30px solid var(--ink); border-bottom: 0;
+        border-left-width: 6px; border-right-width: 30px; }
+    .metric-card.hero-price::after { content: ""; position: absolute; left: 50px; bottom: -22px;
+        border: 14px solid transparent; border-top: 22px solid #fff; border-bottom: 0;
+        border-left-width: 3px; border-right-width: 22px; }
+    .metric-card.range .metric-label { background: var(--blue); }
+    .metric-card.loss  .metric-label { background: var(--red); color: #fff; }
+
+    .car-info { background: #fff; border: 4px solid var(--ink); border-radius: 6px;
+        padding: 22px 26px; box-shadow: 8px 8px 0 var(--ink); }
+    .car-info h3 { margin: 0 0 10px 0; font-size: 2.6rem; }
+    .chip { display: inline-block; background: var(--paper); border: 3px solid var(--ink);
+        border-radius: 4px; padding: 2px 12px; margin: 4px 6px 4px 0;
+        font-weight: 700; font-size: 0.9rem; transform: rotate(-1deg); }
+    .chip.fuel  { background: var(--lime); }
     .chip.price { background: var(--sun); }
 
-    .photo-fallback { background: #fff; border: 3px dashed var(--ink); border-radius: 22px;
+    .photo-fallback { background: #fff; border: 4px dashed var(--ink); border-radius: 6px;
         height: 230px; display: flex; flex-direction: column; align-items: center;
         justify-content: center; text-align: center; padding: 10px; }
+    [data-testid="stImage"] img { border: 4px solid var(--ink); border-radius: 4px;
+        box-shadow: 8px 8px 0 var(--ink); }
 
     /* ---------- sidebar ---------- */
-    [data-testid="stSidebar"] { background: var(--pink); border-right: 4px solid var(--ink); }
+    [data-testid="stSidebar"] { background-color: var(--blue);
+        background-image: radial-gradient(rgba(255,255,255,0.55) 2px, transparent 2.6px);
+        background-size: 12px 12px; border-right: 5px solid var(--ink); }
     [data-testid="stSidebar"] * { color: var(--ink); }
-    .sidebar-header { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
-        font-size: 1.6rem; margin-bottom: 14px; }
-    .sidebar-sticker { background: var(--sun); border: 3px solid var(--ink); border-radius: 14px;
+    .sidebar-header { font-family: 'Bangers', cursive; font-size: 2.2rem; letter-spacing: 2px;
+        margin-bottom: 10px; -webkit-text-stroke: 0; text-shadow: 3px 3px 0 #fff; }
+    .sidebar-sticker { background: var(--sun); border: 3px solid var(--ink); border-radius: 6px;
         padding: 8px 14px; font-weight: 700; box-shadow: 4px 4px 0 var(--ink);
         transform: rotate(1.5deg); display: inline-block; }
 
-    /* inputs: force readable light fields even if the viewer uses dark mode */
+    /* inputs: always readable, even in dark mode */
     div[data-baseweb="select"] > div, div[data-baseweb="input"] > div,
     div[data-baseweb="base-input"], .stNumberInput input, .stTextInput input {
         background: #fff !important; color: var(--ink) !important;
-        border: 2px solid var(--ink) !important; border-radius: 12px !important; }
+        border: 3px solid var(--ink) !important; border-radius: 6px !important; }
     div[data-baseweb="select"] span, div[data-baseweb="select"] div { color: var(--ink) !important; }
     ul[role="listbox"], div[data-baseweb="popover"] li { background: #fff !important; color: var(--ink) !important; }
     .stRadio label p, .stSlider label p { font-weight: 700; }
-    [data-testid="stSlider"] [role="slider"] { background: var(--ink) !important; border: 3px solid #fff !important; }
+    [data-testid="stSlider"] [role="slider"] { background: var(--red) !important; border: 3px solid var(--ink) !important; }
 
-    /* ---------- advice + chat ---------- */
-    [data-testid="stExpander"] { background: #fff; border: 3px solid var(--ink) !important;
-        border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); }
-    [data-testid="stExpander"] summary p { font-weight: 800; font-size: 1.05rem; }
-    [data-testid="stChatMessage"] { background: #fff; border: 2px solid var(--ink);
-        border-radius: 16px; }
-    .stButton > button { background: var(--lime); color: var(--ink); font-weight: 800;
-        border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); }
+    /* ---------- tips + chat ---------- */
+    [data-testid="stExpander"] { background: #fff; border: 4px solid var(--ink) !important;
+        border-radius: 6px; box-shadow: 8px 8px 0 var(--ink); }
+    [data-testid="stExpander"] summary p { font-family: 'Bangers', cursive; font-size: 1.5rem;
+        letter-spacing: 1px; font-weight: 400; }
+    [data-testid="stChatMessage"] { background: #fff; border: 3px solid var(--ink);
+        border-radius: 24px; box-shadow: 4px 4px 0 var(--ink); }
+    .stButton > button { background: var(--red); color: #fff; font-family: 'Bangers', cursive;
+        letter-spacing: 1px; border: 3px solid var(--ink); border-radius: 6px;
+        box-shadow: 4px 4px 0 var(--ink); }
     .stButton > button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 
-    .section-tag { display: inline-block; background: var(--ink); color: var(--paper) !important;
-        border-radius: 10px; padding: 4px 14px; font-family: 'Bricolage Grotesque', sans-serif;
-        font-weight: 800; font-size: 1.2rem; margin: 8px 0 10px 0; }
-    .section-tag * { color: var(--paper) !important; }
-    hr { border-top: 3px solid var(--ink) !important; opacity: 1 !important; }
+    .section-tag { display: inline-block; background: var(--sun); border: 3px solid var(--ink);
+        padding: 2px 16px; font-family: 'Bangers', cursive; font-size: 1.6rem; letter-spacing: 1.5px;
+        box-shadow: 4px 4px 0 var(--ink); transform: rotate(-1deg); margin: 8px 0 12px 0; color: var(--ink); }
+    .section-tag * { color: var(--ink) !important; }
+    hr { border-top: 5px double var(--ink) !important; opacity: 1 !important; }
 
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     @media (max-width: 640px) {
-        .metric-card.hero-price { transform: none; }
+        .metric-card.hero-price, .chip, .creator-pill, .section-tag { transform: none; }
+        .burst.sfx { right: 4px; }
         .main-title .hl { transform: none; }
     }
 </style>
@@ -588,10 +618,10 @@ GENZ_CSS = """
 def style_fig(fig):
     fig.update_layout(
         template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
-        font=dict(family="DM Sans, sans-serif", color=INK, size=13),
+        font=dict(family="Comic Neue, Comic Sans MS, sans-serif", color=INK, size=14),
         margin=dict(l=20, r=20, t=20, b=20), height=340)
-    fig.update_xaxes(gridcolor="#E6DFF7", linecolor=INK, linewidth=2, zeroline=False)
-    fig.update_yaxes(gridcolor="#E6DFF7", linecolor=INK, linewidth=2, zeroline=False)
+    fig.update_xaxes(gridcolor="#EADFB0", linecolor=INK, linewidth=2, zeroline=False)
+    fig.update_yaxes(gridcolor="#EADFB0", linecolor=INK, linewidth=2, zeroline=False)
     return fig
 
 
@@ -605,7 +635,7 @@ def main():
 
     st.markdown(GENZ_CSS, unsafe_allow_html=True)
 
-    with st.spinner("Warming up the price engine..."):
+    with st.spinner("Inking the price panels..."):
         model, feature_cols, test_r2 = train_valuation_engine()
 
     # ---------------- Sidebar ----------------
@@ -630,7 +660,7 @@ def main():
     st.sidebar.markdown('<div class="sidebar-sticker">Built by Shreyansh Pandey ✌️</div>',
                         unsafe_allow_html=True)
     st.sidebar.markdown("")
-    st.sidebar.caption(f"RandomForest v3.4 · real-model database · live photos · accuracy (test R²) {test_r2:.1%}")
+    st.sidebar.caption(f"RandomForest v3.5 · real-model database · live photos · accuracy (test R²) {test_r2:.1%}")
     gemini_key = st.sidebar.text_input("🔑 Gemini API key (optional, turns on chat)",
                                        type="password", placeholder="Free key at aistudio.google.com")
 
@@ -639,10 +669,10 @@ def main():
                                         engine_cc, ex_showroom, owners, fuel)
 
     # ---------------- Hero ----------------
-    st.markdown(f"""
-    <div class="main-title">What's your car<br>actually <span class="hl">worth?</span></div>
-    <p class="hero-sub">AutoValuate AI predicts the resale price of Indian cars from real models, age, kms and owners.</p>
-    <span class="creator-pill">⚡ Created &amp; engineered by Shreyansh Pandey</span>
+    st.markdown("""
+    <div class="main-title">WHAT'S YOUR RIDE<br><span class="hl">REALLY</span> WORTH?</div>
+    <p class="hero-sub"><span class="burst"><b>POW!</b></span> Pick your car on the left. The AI drops its resale price in seconds.</p>
+    <span class="creator-pill">✏️ Created by Shreyansh Pandey</span>
     """, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -689,7 +719,7 @@ def main():
     with c1:
         st.markdown(f"""
         <div class="metric-card hero-price">
-            <span class="metric-label">Estimated market value</span>
+            <span class="metric-label">Estimated market value</span><span class="burst sfx"><b>KA-CHING!</b></span>
             <div class="metric-value">₹{predicted_valuation:,.2f} Lakh</div>
             <div class="metric-note">Model accuracy on test data: {test_r2:.1%}</div>
         </div>
@@ -697,7 +727,7 @@ def main():
     with c2:
         st.markdown(f"""
         <div class="metric-card range">
-            <span class="metric-label">Fair trade-in range</span>
+            <span class="metric-label">Fair trade-in range</span><span class="burst sfx blue"><b>DEAL!</b></span>
             <div class="metric-value" style="font-size:1.7rem;">₹{predicted_valuation*0.93:,.2f}L to ₹{predicted_valuation*1.07:,.2f}L</div>
             <div class="metric-note">Market swing of ±7%</div>
         </div>
@@ -705,7 +735,7 @@ def main():
     with c3:
         st.markdown(f"""
         <div class="metric-card loss">
-            <span class="metric-label">Value lost so far</span>
+            <span class="metric-label">Value lost so far</span><span class="burst sfx red"><b>OUCH!</b></span>
             <div class="metric-value">-{dep_pct:.1f}%</div>
             <div class="metric-note">vs ex-showroom ₹{ex_showroom:.2f}L</div>
         </div>
