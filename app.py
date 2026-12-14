@@ -219,7 +219,7 @@ def predict_price(model, feature_cols, age, kms, engine_cc, ex_showroom, owners,
 # -----------------------------------------------------------------------------
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-HEADERS = {"User-Agent": "AutoValuateAI/3.3 (educational project; python-requests)"}
+HEADERS = {"User-Agent": "AutoValuateAI/3.4 (educational project; python-requests)"}
 
 CAR_WORDS = re.compile(
     r"\b(car|cars|suv|hatchback|sedan|saloon|crossover|mpv|minivan|pickup|pick-up|"
@@ -470,174 +470,272 @@ def ask_gemini(api_key, car_context, history, question):
 
 
 # -----------------------------------------------------------------------------
-# 5. STREAMLIT UI
+# 5. STREAMLIT UI  (Gen Z look: neo-brutalist stickers, thick outlines, hard shadows)
+#    Palette: ink #14111F · paper #F4EFFF · lime #C6FF3D · pink #FF5CAA
+#             sky #7CC4FF · sun #FFD93D
+#    Fonts:   Bricolage Grotesque (headlines) + DM Sans (body)
 # -----------------------------------------------------------------------------
+INK, PAPER, LIME, PINK, SKY, SUN = "#14111F", "#F4EFFF", "#C6FF3D", "#FF5CAA", "#7CC4FF", "#FFD93D"
+
+GENZ_CSS = """
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap');
+
+    :root { --ink:#14111F; --paper:#F4EFFF; --lime:#C6FF3D; --pink:#FF5CAA;
+            --sky:#7CC4FF; --sun:#FFD93D; }
+
+    .stApp {
+        background-color: var(--paper);
+        background-image: radial-gradient(rgba(20,17,31,0.14) 1.2px, transparent 1.2px);
+        background-size: 22px 22px;
+        color: var(--ink); font-family: 'DM Sans', sans-serif; }
+    .block-container { padding-top: 2.2rem; max-width: 1180px; }
+
+    .stApp p, .stApp li, .stApp label, .stApp span, .stApp div[data-testid="stMarkdownContainer"] {
+        color: var(--ink); }
+    h1, h2, h3, h4, h5 { font-family: 'Bricolage Grotesque', sans-serif !important;
+        color: var(--ink) !important; letter-spacing: -0.5px; font-weight: 800 !important; }
+    .stCaption, [data-testid="stCaptionContainer"] { color: #4b4560 !important; }
+
+    /* ---------- hero ---------- */
+    .main-title { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+        font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 0.95; letter-spacing: -2px;
+        color: var(--ink); margin: 0; }
+    .main-title .hl { background: var(--lime); padding: 0 14px; border: 3px solid var(--ink);
+        border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); display: inline-block;
+        transform: rotate(-2deg); }
+    .hero-sub { font-size: 1.15rem; font-weight: 500; margin: 14px 0 0 0; color: var(--ink); }
+    .creator-pill { display: inline-block; margin-top: 16px; background: var(--sun);
+        border: 3px solid var(--ink); border-radius: 999px; padding: 6px 18px;
+        font-weight: 700; box-shadow: 4px 4px 0 var(--ink); }
+
+    /* ---------- cards ---------- */
+    .metric-card { background: #fff; border: 3px solid var(--ink); border-radius: 22px;
+        padding: 20px 22px; box-shadow: 7px 7px 0 var(--ink); text-align: left;
+        min-height: 150px; margin-bottom: 10px; }
+    .metric-label { display: inline-block; font-weight: 700; font-size: 0.85rem;
+        background: var(--sky); border: 2px solid var(--ink); border-radius: 999px;
+        padding: 2px 12px; color: var(--ink); }
+    .metric-value { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+        font-size: 2.1rem; line-height: 1.1; margin: 14px 0 6px 0; color: var(--ink); }
+    .metric-note { font-size: 0.85rem; font-weight: 500; color: #4b4560; }
+
+    /* the one loud element: the price sticker */
+    .metric-card.hero-price { background: var(--lime); transform: rotate(-1.5deg);
+        box-shadow: 9px 9px 0 var(--ink); }
+    .metric-card.hero-price .metric-label { background: #fff; }
+    .metric-card.hero-price .metric-value { font-size: 2.7rem; }
+    .metric-card.loss .metric-label { background: var(--pink); }
+    .metric-card.range .metric-label { background: var(--sun); }
+
+    .car-info { background: #fff; border: 3px solid var(--ink); border-radius: 22px;
+        padding: 22px 26px; box-shadow: 7px 7px 0 var(--ink); }
+    .car-info h3 { margin: 0 0 8px 0; font-size: 2rem; }
+    .chip { display: inline-block; background: var(--paper); border: 2px solid var(--ink);
+        border-radius: 999px; padding: 3px 14px; margin: 4px 6px 4px 0;
+        font-weight: 700; font-size: 0.88rem; }
+    .chip.fuel { background: var(--lime); }
+    .chip.price { background: var(--sun); }
+
+    .photo-fallback { background: #fff; border: 3px dashed var(--ink); border-radius: 22px;
+        height: 230px; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; text-align: center; padding: 10px; }
+
+    /* ---------- sidebar ---------- */
+    [data-testid="stSidebar"] { background: var(--pink); border-right: 4px solid var(--ink); }
+    [data-testid="stSidebar"] * { color: var(--ink); }
+    .sidebar-header { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800;
+        font-size: 1.6rem; margin-bottom: 14px; }
+    .sidebar-sticker { background: var(--sun); border: 3px solid var(--ink); border-radius: 14px;
+        padding: 8px 14px; font-weight: 700; box-shadow: 4px 4px 0 var(--ink);
+        transform: rotate(1.5deg); display: inline-block; }
+
+    /* inputs: force readable light fields even if the viewer uses dark mode */
+    div[data-baseweb="select"] > div, div[data-baseweb="input"] > div,
+    div[data-baseweb="base-input"], .stNumberInput input, .stTextInput input {
+        background: #fff !important; color: var(--ink) !important;
+        border: 2px solid var(--ink) !important; border-radius: 12px !important; }
+    div[data-baseweb="select"] span, div[data-baseweb="select"] div { color: var(--ink) !important; }
+    ul[role="listbox"], div[data-baseweb="popover"] li { background: #fff !important; color: var(--ink) !important; }
+    .stRadio label p, .stSlider label p { font-weight: 700; }
+    [data-testid="stSlider"] [role="slider"] { background: var(--ink) !important; border: 3px solid #fff !important; }
+
+    /* ---------- advice + chat ---------- */
+    [data-testid="stExpander"] { background: #fff; border: 3px solid var(--ink) !important;
+        border-radius: 18px; box-shadow: 6px 6px 0 var(--ink); }
+    [data-testid="stExpander"] summary p { font-weight: 800; font-size: 1.05rem; }
+    [data-testid="stChatMessage"] { background: #fff; border: 2px solid var(--ink);
+        border-radius: 16px; }
+    .stButton > button { background: var(--lime); color: var(--ink); font-weight: 800;
+        border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); }
+    .stButton > button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+
+    .section-tag { display: inline-block; background: var(--ink); color: var(--paper) !important;
+        border-radius: 10px; padding: 4px 14px; font-family: 'Bricolage Grotesque', sans-serif;
+        font-weight: 800; font-size: 1.2rem; margin: 8px 0 10px 0; }
+    .section-tag * { color: var(--paper) !important; }
+    hr { border-top: 3px solid var(--ink) !important; opacity: 1 !important; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @media (max-width: 640px) {
+        .metric-card.hero-price { transform: none; }
+        .main-title .hl { transform: none; }
+    }
+</style>
+"""
+
+
+def style_fig(fig):
+    fig.update_layout(
+        template="plotly_white", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
+        font=dict(family="DM Sans, sans-serif", color=INK, size=13),
+        margin=dict(l=20, r=20, t=20, b=20), height=340)
+    fig.update_xaxes(gridcolor="#E6DFF7", linecolor=INK, linewidth=2, zeroline=False)
+    fig.update_yaxes(gridcolor="#E6DFF7", linecolor=INK, linewidth=2, zeroline=False)
+    return fig
+
+
 def main():
     st.set_page_config(
-        page_title="AutoValuate AI | Real-Model Car Valuation",
-        page_icon="⚡",
+        page_title="AutoValuate AI | What's your car worth?",
+        page_icon="🚗",
         layout="wide",
         initial_sidebar_state="expanded",
     )
 
-    st.markdown("""
-    <style>
-        .stApp { background-color: #0b0f19; color: #e6edf3;
-                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-        .metric-card {
-            background: linear-gradient(145deg, rgba(22,27,34,0.9), rgba(13,17,23,0.95));
-            border: 1px solid #30363d; border-radius: 14px; padding: 22px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5); text-align: center;
-            transition: transform 0.2s ease, border-color 0.2s ease; }
-        .metric-card:hover { border-color: #58a6ff; transform: translateY(-3px); }
-        .metric-value { font-size: 2.4rem; font-weight: 800;
-            background: linear-gradient(90deg, #58a6ff, #1f6feb);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            margin: 10px 0 4px 0; }
-        .metric-label { font-size: 0.85rem; text-transform: uppercase;
-            letter-spacing: 1.5px; color: #8b949e; font-weight: 600; }
-        .main-title { font-size: 2.6rem; font-weight: 900;
-            background: linear-gradient(90deg, #ffffff, #8b949e);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            letter-spacing: -1px; }
-        .founder-card { background: rgba(22,27,34,0.6); border: 1px solid #30363d;
-            border-radius: 10px; padding: 12px 18px; margin-top: 10px; margin-bottom: 20px; }
-        .founder-name { font-weight: 700; color: #58a6ff; font-size: 0.95rem; }
-        .sidebar-header { font-size: 1.1rem; font-weight: 700; color: #58a6ff;
-            letter-spacing: 1px; text-transform: uppercase; margin-bottom: 15px;
-            border-bottom: 1px solid #30363d; padding-bottom: 8px; }
-    </style>
-    """, unsafe_allow_html=True)
+    st.markdown(GENZ_CSS, unsafe_allow_html=True)
 
-    with st.spinner("⚡ Loading real-model valuation engine..."):
+    with st.spinner("Warming up the price engine..."):
         model, feature_cols, test_r2 = train_valuation_engine()
 
     # ---------------- Sidebar ----------------
-    st.sidebar.markdown('<div class="sidebar-header">⚡ Vehicle Inputs</div>', unsafe_allow_html=True)
+    st.sidebar.markdown('<div class="sidebar-header">Your car 🚗</div>', unsafe_allow_html=True)
 
     brand = st.sidebar.selectbox("Brand", list(MODEL_DATABASE.keys()))
     model_name = st.sidebar.selectbox("Model", list(MODEL_DATABASE[brand].keys()))
     ex_showroom, engine_cc, available_fuels = MODEL_DATABASE[brand][model_name]
 
     fuel = st.sidebar.radio("Fuel", available_fuels, horizontal=True)
-    registration_year = st.sidebar.slider("Registration Year", 2010, CURRENT_YEAR, 2021)
+    registration_year = st.sidebar.slider("Registration year", 2010, CURRENT_YEAR, 2021)
     age = max(0, CURRENT_YEAR - registration_year)
-    kms_driven = st.sidebar.number_input("Kilometers Driven", min_value=500,
+    kms_driven = st.sidebar.number_input("Kilometers driven", min_value=500,
                                          max_value=400000, value=42000, step=2500)
-    owners = st.sidebar.radio("Previous Owners", [1, 2, 3, 4], horizontal=True,
+    owners = st.sidebar.radio("Previous owners", [1, 2, 3, 4], horizontal=True,
                               disabled=(age == 0), index=0)
 
-    custom_img_url = st.sidebar.text_input("🖼️ Custom image URL (optional)",
+    custom_img_url = st.sidebar.text_input("🖼️ Your own photo link (optional)",
                                            placeholder="Paste a direct car photo link (.jpg/.png)")
 
     st.sidebar.markdown("---")
-    st.sidebar.markdown("**👥 Project Co-Founders**")
-    st.sidebar.caption("• **Kushagra Dubey**\n• **Shreyansh Pandey**\n• **Shivam Dubey**")
-    st.sidebar.markdown("---")
-    st.sidebar.caption(f"🤖 RandomForest v3.3 · Real-model DB · Live images · Test R² = {test_r2:.1%}")
-    gemini_key = st.sidebar.text_input("🔑 Gemini API key (optional, enables chat)",
-                                       type="password", placeholder="Get a free key at aistudio.google.com")
+    st.sidebar.markdown('<div class="sidebar-sticker">Built by Shreyansh Pandey ✌️</div>',
+                        unsafe_allow_html=True)
+    st.sidebar.markdown("")
+    st.sidebar.caption(f"RandomForest v3.4 · real-model database · live photos · accuracy (test R²) {test_r2:.1%}")
+    gemini_key = st.sidebar.text_input("🔑 Gemini API key (optional, turns on chat)",
+                                       type="password", placeholder="Free key at aistudio.google.com")
 
     # ---------------- Prediction ----------------
     predicted_valuation = predict_price(model, feature_cols, age, kms_driven,
                                         engine_cc, ex_showroom, owners, fuel)
 
-    # ---------------- Dashboard ----------------
-    st.markdown('<div class="main-title">🚗 AutoValuate AI Dashboard</div>', unsafe_allow_html=True)
-    st.caption("Real-Model Machine Learning Vehicle Pricing & Depreciation Analytics")
-
-    st.markdown("""
-    <div class="founder-card">
-        <span style="color: #8b949e; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Project Co-Founders & Lead Engineers:</span><br>
-        <span class="founder-name">⚡ Kushagra Dubey &nbsp;|&nbsp; Shreyansh Pandey &nbsp;|&nbsp; Shivam Dubey</span>
-    </div>
+    # ---------------- Hero ----------------
+    st.markdown(f"""
+    <div class="main-title">What's your car<br>actually <span class="hl">worth?</span></div>
+    <p class="hero-sub">AutoValuate AI predicts the resale price of Indian cars from real models, age, kms and owners.</p>
+    <span class="creator-pill">⚡ Created &amp; engineered by Shreyansh Pandey</span>
     """, unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
 
     if custom_img_url.strip():
         img_url, img_src = custom_img_url.strip(), "custom URL"
     else:
         img_url, img_src = get_car_image(brand, model_name)
 
-    img_col, info_col = st.columns([1, 2.4])
+    img_col, info_col = st.columns([1, 2.2], gap="large")
     with img_col:
         if img_url:
             try:
                 st.image(img_url, use_container_width=True,
-                         caption=f"{brand} {model_name} (image: {img_src})")
+                         caption=f"{brand} {model_name} (photo: {img_src})")
             except Exception:
                 img_url = None
         if not img_url:
             st.markdown(
-                f'<div style="background:#161b22;border:1px solid #30363d;border-radius:12px;'
-                f'height:230px;display:flex;flex-direction:column;align-items:center;'
-                f'justify-content:center;font-size:3.5rem;">🚗'
-                f'<span style="font-size:0.95rem;color:#8b949e;margin-top:8px;">'
-                f'{brand} {model_name}</span>'
-                f'<span style="font-size:0.75rem;color:#6e7681;">photo not found — paste a URL in the sidebar</span>'
+                f'<div class="photo-fallback"><div style="font-size:3.5rem;">🚗</div>'
+                f'<b>{brand} {model_name}</b>'
+                f'<span style="font-size:0.8rem;color:#4b4560;">No photo found. Paste a link in the sidebar.</span>'
                 f'</div>', unsafe_allow_html=True)
     with info_col:
-        st.markdown(f"### {brand} {model_name}")
-        st.markdown(f"**Fuel:** {fuel} &nbsp;·&nbsp; **Engine:** "
-                    f"{str(engine_cc) + ' cc' if engine_cc else 'Electric motor'}")
-        st.markdown(f"**Registration:** {registration_year} ({age} yr old) &nbsp;·&nbsp; "
-                    f"**KMs:** {kms_driven:,} km &nbsp;·&nbsp; **Owners:** {owners}")
-        st.markdown(f"**Current ex-showroom:** ₹{ex_showroom:,.2f} Lakh &nbsp;·&nbsp; "
-                    f"**Est. on-road:** ₹{ex_showroom * 1.12:,.2f} Lakh")
+        cc_text = f"{engine_cc} cc" if engine_cc else "Electric motor"
+        st.markdown(f"""
+        <div class="car-info">
+            <h3>{brand} {model_name}</h3>
+            <span class="chip fuel">{fuel}</span>
+            <span class="chip">{cc_text}</span>
+            <span class="chip">Reg. {registration_year} · {age} yr old</span>
+            <span class="chip">{kms_driven:,} km</span>
+            <span class="chip">{owners} owner{'s' if owners > 1 else ''}</span><br>
+            <span class="chip price">Ex-showroom ₹{ex_showroom:,.2f} L</span>
+            <span class="chip price">On-road ≈ ₹{ex_showroom * 1.12:,.2f} L</span>
+        </div>
+        """, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    c1, c2, c3 = st.columns(3)
+    dep_pct = max(0.0, (1 - predicted_valuation / ex_showroom) * 100)
+
+    c1, c2, c3 = st.columns(3, gap="large")
     with c1:
         st.markdown(f"""
-        <div class="metric-card">
-            <div class="metric-label">Estimated Market Value</div>
+        <div class="metric-card hero-price">
+            <span class="metric-label">Estimated market value</span>
             <div class="metric-value">₹{predicted_valuation:,.2f} Lakh</div>
-            <div style="font-size:0.82rem; color:#3fb950; font-weight:600;">Model R² (test): {test_r2:.1%}</div>
+            <div class="metric-note">Model accuracy on test data: {test_r2:.1%}</div>
         </div>
         """, unsafe_allow_html=True)
     with c2:
         st.markdown(f"""
-        <div class="metric-card">
-            <div class="metric-label">Fair Trade-in Bounds</div>
-            <div class="metric-value">₹{predicted_valuation*0.93:,.2f}L - ₹{predicted_valuation*1.07:,.2f}L</div>
-            <div style="font-size:0.82rem; color:#8b949e;">Market Variation Range (±7%)</div>
+        <div class="metric-card range">
+            <span class="metric-label">Fair trade-in range</span>
+            <div class="metric-value" style="font-size:1.7rem;">₹{predicted_valuation*0.93:,.2f}L to ₹{predicted_valuation*1.07:,.2f}L</div>
+            <div class="metric-note">Market swing of ±7%</div>
         </div>
         """, unsafe_allow_html=True)
     with c3:
-        dep_pct = max(0.0, (1 - predicted_valuation / ex_showroom) * 100)
         st.markdown(f"""
-        <div class="metric-card">
-            <div class="metric-label">Total Depreciation</div>
+        <div class="metric-card loss">
+            <span class="metric-label">Value lost so far</span>
             <div class="metric-value">-{dep_pct:.1f}%</div>
-            <div style="font-size:0.82rem; color:#f85149;">vs ex-showroom ₹{ex_showroom:.2f}L</div>
+            <div class="metric-note">vs ex-showroom ₹{ex_showroom:.2f}L</div>
         </div>
         """, unsafe_allow_html=True)
 
-    c4, c5 = st.columns(2)
+    c4, c5 = st.columns(2, gap="large")
     with c4:
         st.markdown(f"""
         <div class="metric-card">
-            <div class="metric-label">Current Ex-Showroom Price</div>
+            <span class="metric-label">New car price (ex-showroom)</span>
             <div class="metric-value">₹{ex_showroom:,.2f} Lakh</div>
-            <div style="font-size:0.82rem; color:#8b949e;">Latest official price (model database)</div>
+            <div class="metric-note">Latest official price from the model database</div>
         </div>
         """, unsafe_allow_html=True)
     with c5:
         st.markdown(f"""
         <div class="metric-card">
-            <div class="metric-label">Estimated On-Road Price</div>
+            <span class="metric-label">New car price (on-road)</span>
             <div class="metric-value">₹{ex_showroom * 1.12:,.2f} Lakh</div>
-            <div style="font-size:0.82rem; color:#8b949e;">Incl. RTO registration, insurance & taxes (+12%)</div>
+            <div class="metric-note">Adds RTO, insurance and taxes (about +12%)</div>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     # ---------------- Charts ----------------
-    chart_left, chart_right = st.columns([1.2, 0.8])
+    chart_left, chart_right = st.columns([1.2, 0.8], gap="large")
 
     with chart_left:
-        st.subheader("📈 Future Resale Forecast")
+        st.markdown('<div class="section-tag">📈 Where the price is headed</div>', unsafe_allow_html=True)
         future_years = [CURRENT_YEAR + i for i in range(6)]
         future_rates = [0.10, 0.10, 0.09, 0.08, 0.07]
         curve, v = [], predicted_valuation
@@ -648,18 +746,15 @@ def main():
 
         fig_resale = go.Figure()
         fig_resale.add_trace(go.Scatter(
-            x=future_years, y=curve, mode="lines+markers", name="Resale Value",
-            line=dict(color="#58a6ff", width=3.5),
-            marker=dict(size=9, color="#1f6feb", symbol="circle")))
-        fig_resale.update_layout(
-            template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=20, r=20, t=20, b=20),
-            xaxis=dict(gridcolor="#21262d", title="Model Projection Year"),
-            yaxis=dict(gridcolor="#21262d", title="Price (₹ Lakh)"), height=340)
+            x=future_years, y=curve, mode="lines+markers", name="Resale value",
+            line=dict(color=INK, width=4),
+            marker=dict(size=13, color=PINK, line=dict(color=INK, width=3))))
+        fig_resale = style_fig(fig_resale)
+        fig_resale.update_layout(xaxis_title="Year", yaxis_title="Price (₹ Lakh)")
         st.plotly_chart(fig_resale, use_container_width=True)
 
     with chart_right:
-        st.subheader("📊 Feature Importance Impact")
+        st.markdown('<div class="section-tag">📊 What moves the price</div>', unsafe_allow_html=True)
         importance_df = pd.DataFrame({
             "Feature": ["Vehicle Age", "KMs Driven", "Engine CC", "Ex-Showroom Price", "Owners"]
                         + [c for c in feature_cols if c.startswith("fuel_")],
@@ -667,24 +762,23 @@ def main():
         }).sort_values(by="Importance", ascending=True)
 
         fig_imp = px.bar(importance_df, x="Importance", y="Feature", orientation="h",
-                         color="Importance", color_continuous_scale="Blues")
-        fig_imp.update_layout(
-            template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=20, r=20, t=20, b=20),
-            coloraxis_showscale=False, height=340)
+                         color="Importance", color_continuous_scale=[SUN, PINK])
+        fig_imp.update_traces(marker_line_color=INK, marker_line_width=2)
+        fig_imp = style_fig(fig_imp)
+        fig_imp.update_layout(coloraxis_showscale=False)
         st.plotly_chart(fig_imp, use_container_width=True)
 
     # ---------------- AI Assistant ----------------
     st.divider()
-    st.subheader("🤖 AutoValuate AI Assistant")
+    st.markdown('<div class="section-tag">🤖 Ask the AI</div>', unsafe_allow_html=True)
 
-    with st.expander("📋 Instant smart advice for this car", expanded=True):
+    with st.expander("📋 Quick tips for this car", expanded=True):
         for tip in generate_advice(brand, model_name, fuel, age, kms_driven,
                                    owners, predicted_valuation, ex_showroom):
             st.markdown(f"- {tip}")
 
     if gemini_key:
-        st.markdown("###### 💬 Chat with the AI assistant about this car")
+        st.markdown("###### 💬 Chat about this car")
         if "chat_history" not in st.session_state:
             st.session_state.chat_history = []
         car_context = (f"Car being evaluated: {brand} {model_name}, {fuel}, "
@@ -706,8 +800,8 @@ def main():
             st.session_state.chat_history.append({"role": "assistant", "content": answer})
             st.rerun()
     else:
-        st.caption("💡 Add a free Gemini API key in the sidebar to unlock the conversational "
-                   "chat assistant (aistudio.google.com → Get API key).")
+        st.caption("💡 Add a free Gemini API key in the sidebar to chat with the assistant "
+                   "(aistudio.google.com → Get API key).")
 
 
 if __name__ == "__main__":
